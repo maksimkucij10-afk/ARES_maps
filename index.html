@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ARES // ТАКТИЧНИЙ ПЛАНШЕТ</title>
+  <style>
+    :root {
+      --bg: #080c12;
+      --panel: #0e141f;
+      --panel-2: #141c2b;
+      --border: #222f45;
+      --text: #e8eef7;
+      --muted: #7f91ad;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.06em;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .clock {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--panel-2);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .targets-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .targets-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .target-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .target-btn.active {
+      border-color: var(--c);
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 0 0 1px var(--c) inset;
+    }
+
+    .swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--c);
+      border: 1.5px solid #080c12;
+      flex-shrink: 0;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #06090e;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .zoom-controls {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(14, 20, 31, 0.92);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .points-banner {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 60px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(14, 20, 31, 0.95);
+      border: 1px solid var(--accent);
+      z-index: 16;
+      font-size: 13px;
+    }
+
+    .points-banner.visible {
+      display: flex;
+    }
+
+    .finish-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+
+    .toolbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .tool-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      color: #04131d;
+      border-color: var(--accent);
+    }
+
+    .tool-btn.danger {
+      color: #fda4af;
+      border-color: #4c1d29;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .preview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 13, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .preview-modal.open {
+      display: flex;
+    }
+
+    .preview-modal img {
+      max-width: 100%;
+      max-height: 75vh;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .preview-hint {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>ARES // ТРАЄКТОРІЇ</span>
+      </div>
+      <div class="clock" id="uaClock">--:--:--</div>
+    </header>
+
+    <div class="targets-bar" id="targetsBar">
+      <button class="target-btn active" data-type="geran5" style="--c:#ff8c1a">
+        <span class="swatch"></span>Герань-5 (реакт.)
+      </button>
+      <button class="target-btn" data-type="geran2" style="--c:#ffffff">
+        <span class="swatch"></span>Герань-2
+      </button>
+      <button class="target-btn" data-type="x101" style="--c:#ff2e3b">
+        <span class="swatch"></span>Ракета Х-101
+      </button>
+      <button class="target-btn" data-type="kalibr" style="--c:#2997ff">
+        <span class="swatch"></span>Ракета Калібр
+      </button>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="canvas"></canvas>
+
+      <div class="points-banner" id="pointsBanner">
+        <span>Міток: <strong id="pointsCount">0</strong> (торкайтесь карти)</span>
+        <button class="finish-btn" id="finishPointsBtn">✓ Готово</button>
+      </div>
+
+      <div class="zoom-controls">
+        <button class="icon-btn" id="zoomInBtn" title="Наблизити">+</button>
+        <button class="icon-btn" id="zoomResetBtn" title="Скинути масштаб">1:1</button>
+        <button class="icon-btn" id="zoomOutBtn" title="Віддалити">−</button>
+      </div>
+    </div>
+
+    <footer class="toolbar">
+      <button class="tool-btn active" id="modeFreeBtn">✏️ Лінія</button>
+      <button class="tool-btn" id="modePointsBtn">📍 По точках</button>
+      <button class="tool-btn" id="modePanBtn">✋ Рух</button>
+      <button class="tool-btn" id="undoBtn" disabled>↩ Назад</button>
+      <button class="tool-btn" id="redoBtn" disabled>↪ Вперед</button>
+      <button class="tool-btn" id="uploadBtn">🖼 Фото</button>
+      <button class="tool-btn" id="savePhotoBtn">💾 Зберегти фото</button>
+      <button class="tool-btn danger" id="clearBtn">🗑 Очистити</button>
+      <input type="file" id="fileInput" accept="image/*" />
+    </footer>
+  </div>
+
+  <div class="preview-modal" id="previewModal">
+    <img id="previewImg" alt="Збережене фото" />
+    <div class="preview-hint">Утримуйте зображення, щоб зберегти у фотоплівку</div>
+    <button class="tool-btn active" id="closePreviewBtn">Закрити</button>
+  </div>
+
+  <script>
+    (function () {
+      const TARGETS = {
+        geran5: { color: '#ff8c1a' },
+        geran2: { color: '#ffffff' },
+        x101:   { color: '#ff2e3b' },
+        kalibr: { color: '#2997ff' }
+      };
+
+      const FIXED_WIDTH = 3.2;
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d');
+      const stage = document.getElementById('stage');
+
+      let currentTarget = 'geran5';
+      let mode = 'free'; // 'free' | 'points' | 'pan'
+      let tracks = [];
+      let redoStack = [];
+      let activePoints = [];
+      let isDrawing = false;
+
+      let scale = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+
+      let bgImage = null;
+      let bgWidth = 1000;
+      let bgHeight = 1000;
+
+      let activePointers = new Map();
+      let lastPan = null;
+      let pinchStartDist = 0;
+      let pinchStartScale = 1;
+      let pinchMidWorld = null;
+
+      function updateClock() {
+        const el = document.getElementById('uaClock');
+        try {
+          const now = new Date();
+          const fmt = new Intl.DateTimeFormat('uk-UA', {
+            timeZone: 'Europe/Kyiv',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
+          el.textContent = fmt.format(now) + ' КИЇВ';
+        } catch (e) {
+          const d = new Date();
+          el.textContent = d.toTimeString().slice(0, 8);
+        }
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function resizeCanvas() {
+        const rect = stage.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!bgImage && offsetX === 0 && offsetY === 0) {
+          offsetX = rect.width / 2;
+          offsetY = rect.height / 2;
+        }
+        render();
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      function screenToWorld(sx, sy) {
+        return {
+          x: (sx - offsetX) / scale,
+          y: (sy - offsetY) / scale
+        };
+      }
+
+      function smoothPoints(pts, passes = 3) {
+        if (!pts || pts.length < 3) return pts ? pts.slice() : [];
+        let res = pts.slice();
+        for (let p = 0; p < passes; p++) {
+          const next = [res[0]];
+          for (let i = 0; i < res.length - 1; i++) {
+            const a = res[i];
+            const b = res[i + 1];
+            next.push({ x: 0.75 * a.x + 0.25 * b.x, y: 0.75 * a.y + 0.25 * b.y });
+            next.push({ x: 0.25 * a.x + 0.75 * b.x, y: 0.25 * a.y + 0.75 * b.y });
+          }
+          next.push(res[res.length - 1]);
+          res = next;
+        }
+        return res;
+      }
+
+      function traceSmoothPath(context, pts) {
+        if (pts.length === 0) return;
+        context.beginPath();
+        context.moveTo(pts[0].x, pts[0].y);
+
+        if (pts.length === 1) {
+          context.lineTo(pts[0].x + 0.1, pts[0].y + 0.1);
+          return;
+        }
+        if (pts.length === 2) {
+          context.lineTo(pts[1].x, pts[1].y);
+          return;
+        }
+
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i === 0 ? i : i - 1];
+          const p1 = pts[i];
+          const p2 = pts[i + 1];
+          const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+
+          const cp1x = p1.x + (p2.x - p0.x) / 6;
+          const cp1y = p1.y + (p2.y - p0.y) / 6;
+          const cp2x = p2.x - (p3.x - p1.x) / 6;
+          const cp2y = p2.y - (p3.y - p1.y) / 6;
+
+          context.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
+        }
+      }
+
+      function drawArrowHead(context, pts, color, lineWidth, currentScale) {
+        if (pts.length < 2) return;
+        const end = pts[pts.length - 1];
+        let prev = pts[pts.length - 2];
+        for (let i = pts.length - 2; i >= 0; i--) {
+          const dx = end.x - pts[i].x;
+          const dy = end.y - pts[i].y;
+          if (Math.hypot(dx, dy) > 4 / currentScale) {
+            prev = pts[i];
+            break;
+          }
+        }
+        const angle = Math.atan2(end.y - prev.y, end.x - prev.x);
+        const len = Math.max(8.5, lineWidth * 2.8) / currentScale;
+
+        context.save();
+        context.translate(end.x, end.y);
+        context.rotate(angle);
+
+        context.beginPath();
+        context.moveTo(0, 0);
+        context.lineTo(-len, -len * 0.52);
+        context.lineTo(-len * 0.72, 0);
+        context.lineTo(-len, len * 0.52);
+        context.closePath();
+
+        context.lineJoin = 'round';
+        context.lineWidth = (lineWidth + 2.8) / currentScale;
+        context.strokeStyle = '#080c12';
+        context.stroke();
+
+        context.fillStyle = color;
+        context.fill();
+        context.restore();
+      }
+
+      function drawTrack(context, track, showControlDots, currentScale) {
+        const pts = track.smoothed;
+        if (!pts || pts.length === 0) return;
+
+        const w = FIXED_WIDTH / currentScale;
+        const borderW = (FIXED_WIDTH + 3.0) / currentScale;
+
+        context.save();
+        context.globalCompositeOperation = 'source-over';
+        context.globalAlpha = 1;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+
+        traceSmoothPath(context, pts);
+        context.strokeStyle = '#080c12';
+        context.lineWidth = borderW;
+        context.stroke();
+
+        traceSmoothPath(context, pts);
+        context.strokeStyle = track.color;
+        context.lineWidth = w;
+        context.stroke();
+
+        context.beginPath();
+        context.arc(pts[0].x, pts[0].y, (FIXED_WIDTH * 0.85) / currentScale, 0, Math.PI * 2);
+        context.fillStyle = track.color;
+        context.fill();
+        context.lineWidth = 1.6 / currentScale;
+        context.strokeStyle = '#080c12';
+        context.stroke();
+
+        drawArrowHead(context, pts, track.color, FIXED_WIDTH, currentScale);
+
+        if (showControlDots && track.raw) {
+          for (const p of track.raw) {
+            context.beginPath();
+            context.arc(p.x, p.y, 4.5 / currentScale, 0, Math.PI * 2);
+            context.fillStyle = '#080c12';
+            context.fill();
+            context.lineWidth = 1.8 / currentScale;
+            context.strokeStyle = track.color;
+            context.stroke();
+          }
+        }
+
+        context.restore();
+      }
+
+      function drawDefaultTacticalMap(context, currentScale) {
+        const towns = [
+          { name: 'ТЕРНОПІЛЬ', x: 0, y: 0, main: true },
+          { name: 'Збараж', x: 35, y: -42 },
+          { name: 'Кременець', x: 45, y: -145 },
+          { name: 'Ланівці', x: 115, y: -95 },
+          { name: 'Зборів', x: -75, y: -35 },
+          { name: 'Бережани', x: -120, y: 20 },
+          { name: 'Козова', x: -75, y: 35 },
+          { name: 'Теребовля', x: 12, y: 78 },
+          { name: 'Гримайлів', x: 95, y: 65 },
+          { name: 'Волочиськ', x: 135, y: -5 },
+          { name: 'Гусятин', x: 115, y: 125 },
+          { name: 'Копичинці', x: 75, y: 135 },
+          { name: 'Чортків', x: 35, y: 165 },
+          { name: 'Бучач', x: -35, y: 145 },
+          { name: 'Борщів', x: 65, y: 235 }
+        ];
+
+        context.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        context.lineWidth = 1 / currentScale;
+        const step = 100;
+        for (let x = -1200; x <= 1200; x += step) {
+          context.beginPath();
+          context.moveTo(x, -1200);
+          context.lineTo(x, 1200);
+          context.stroke();
+        }
+        for (let y = -1200; y <= 1200; y += step) {
+          context.beginPath();
+          context.moveTo(-1200, y);
+          context.lineTo(1200, y);
+          context.stroke();
+        }
+
+        [100, 200, 300].forEach(r => {
+          context.beginPath();
+          context.arc(0, 0, r, 0, Math.PI * 2);
+          context.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          context.lineWidth = 1 / currentScale;
+          context.stroke();
+        });
+
+        for (const t of towns) {
+          context.beginPath();
+          context.arc(t.x, t.y, (t.main ? 4.5 : 3) / currentScale, 0, Math.PI * 2);
+          context.fillStyle = t.main ? '#38bdf8' : '#7f91ad';
+          context.fill();
+
+          context.font = `${t.main ? '700 ' : '500 '}${Math.round((t.main ? 13 : 11) / currentScale)}px sans-serif`;
+          context.fillStyle = t.main ? '#e8eef7' : '#8ea2c0';
+          context.fillText(t.name, t.x + 7 / currentScale, t.y + 4 / currentScale);
+        }
+      }
+
+      function renderScene(context, width, height, tx, ty, currentScale) {
+        context.fillStyle = '#06090e';
+        context.fillRect(0, 0, width, height);
+
+        context.save();
+        context.translate(tx, ty);
+        context.scale(currentScale, currentScale);
+
+        if (bgImage) {
+          context.drawImage(bgImage, -bgWidth / 2, -bgHeight / 2, bgWidth, bgHeight);
+        } else {
+          drawDefaultTacticalMap(context, currentScale);
+        }
+
+        for (const tr of tracks) {
+          drawTrack(context, tr, false, currentScale);
+        }
+
+        if (activePoints.length > 0) {
+          const info = TARGETS[currentTarget];
+          const tempTrack = {
+            color: info.color,
+            raw: activePoints,
+            smoothed: smoothPoints(activePoints, mode === 'points' ? 3 : 2)
+          };
+          drawTrack(context, tempTrack, mode === 'points', currentScale);
+        }
+
+        context.restore();
+      }
+
+      function render() {
+        const rect = stage.getBoundingClientRect();
+        renderScene(ctx, rect.width, rect.height, offsetX, offsetY, scale);
+        updateHistoryButtons();
+      }
+
+      function updateHistoryButtons() {
+        document.getElementById('undoBtn').disabled = tracks.length === 0 && activePoints.length === 0;
+        document.getElementById('redoBtn').disabled = redoStack.length === 0;
+
+        const banner = document.getElementById('pointsBanner');
+        const countEl = document.getElementById('pointsCount');
+        if (mode === 'points' && activePoints.length > 0) {
+          banner.classList.add('visible');
+          countEl.textContent = activePoints.length;
+        } else {
+          banner.classList.remove('visible');
+        }
+      }
+
+      function commitActiveTrack() {
+        if (activePoints.length < 2) {
+          activePoints = [];
+          render();
+          return;
+        }
+        const info = TARGETS[currentTarget];
+        tracks.push({
+          type: currentTarget,
+          color: info.color,
+          smoothed: smoothPoints(activePoints, 3)
+        });
+        redoStack = [];
+        activePoints = [];
+        render();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        const rect = stage.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        activePointers.set(e.pointerId, { x: sx, y: sy });
+
+        if (activePointers.size === 2) {
+          isDrawing = false;
+          if (mode === 'free') activePoints = [];
+          const pts = Array.from(activePointers.values());
+          pinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          pinchStartScale = scale;
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+          pinchMidWorld = screenToWorld(midX, midY);
+          render();
+          return;
+        }
+
+        if (activePointers.size === 1) {
+          if (mode === 'pan') {
+            lastPan = { x: sx, y: sy };
+          } else if (mode === 'free') {
+            isDrawing = true;
+            activePoints = [screenToWorld(sx, sy)];
+            render();
+          } else if (mode === 'points') {
+            activePoints.push(screenToWorld(sx, sy));
+            render();
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        const rect = stage.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        activePointers.set(e.pointerId, { x: sx, y: sy });
+
+        if (activePointers.size === 2 && pinchMidWorld) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+          const midX = (pts[0].x + pts[1].x) / 2;
+          const midY = (pts[0].y + pts[1].y) / 2;
+
+          scale = Math.min(8, Math.max(0.25, pinchStartScale * (dist / pinchStartDist)));
+          offsetX = midX - pinchMidWorld.x * scale;
+          offsetY = midY - pinchMidWorld.y * scale;
+          render();
+          return;
+        }
+
+        if (activePointers.size === 1) {
+          if (mode === 'pan' && lastPan) {
+            offsetX += sx - lastPan.x;
+            offsetY += sy - lastPan.y;
+            lastPan = { x: sx, y: sy };
+            render();
+          } else if (mode === 'free' && isDrawing) {
+            const wPt = screenToWorld(sx, sy);
+            const prev = activePoints[activePoints.length - 1];
+            if (!prev || Math.hypot(wPt.x - prev.x, wPt.y - prev.y) > 3 / scale) {
+              activePoints.push(wPt);
+              render();
+            }
+          }
+        }
+      });
+
+      function handlePointerUp(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) {
+          pinchMidWorld = null;
+        }
+        if (activePointers.size === 0) {
+          lastPan = null;
+          if (mode === 'free' && isDrawing) {
+            isDrawing = false;
+            commitActiveTrack();
+          }
+        }
+      }
+
+      canvas.addEventListener('pointerup', handlePointerUp);
+      canvas.addEventListener('pointercancel', handlePointerUp);
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = stage.getBoundingClientRect();
+        const sx = e.clientX - rect.left;
+        const sy = e.clientY - rect.top;
+        const worldPos = screenToWorld(sx, sy);
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        scale = Math.min(8, Math.max(0.25, scale * factor));
+        offsetX = sx - worldPos.x * scale;
+        offsetY = sy - worldPos.y * scale;
+        render();
+      }, { passive: false });
+
+      document.querySelectorAll('.target-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (mode === 'points' && activePoints.length >= 2) {
+            commitActiveTrack();
+          }
+          document.querySelectorAll('.target-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentTarget = btn.dataset.type;
+          render();
+        });
+      });
+
+      function setMode(newMode) {
+        if (mode === 'points' && newMode !== 'points' && activePoints.length >= 2) {
+          commitActiveTrack();
+        } else if (newMode !== 'points') {
+          activePoints = [];
+        }
+        mode = newMode;
+        document.getElementById('modeFreeBtn').classList.toggle('active', mode === 'free');
+        document.getElementById('modePointsBtn').classList.toggle('active', mode === 'points');
+        document.getElementById('modePanBtn').classList.toggle('active', mode === 'pan');
+        render();
+      }
+
+      document.getElementById('modeFreeBtn').addEventListener('click', () => setMode('free'));
+      document.getElementById('modePointsBtn').addEventListener('click', () => setMode('points'));
+      document.getElementById('modePanBtn').addEventListener('click', () => setMode('pan'));
+      document.getElementById('finishPointsBtn').addEventListener('click', commitActiveTrack);
+
+      document.getElementById('undoBtn').addEventListener('click', () => {
+        if (mode === 'points' && activePoints.length > 0) {
+          activePoints.pop();
+          render();
+          return;
+        }
+        if (tracks.length > 0) {
+          redoStack.push(tracks.pop());
+          render();
+        }
+      });
+
+      document.getElementById('redoBtn').addEventListener('click', () => {
+        if (redoStack.length > 0) {
+          tracks.push(redoStack.pop());
+          render();
+        }
+      });
+
+      function zoomBy(factor) {
+        const rect = stage.getBoundingClientRect();
+        const cx = rect.width / 2;
+        const cy = rect.height / 2;
+        const worldCenter = screenToWorld(cx, cy);
+        scale = Math.min(8, Math.max(0.25, scale * factor));
+        offsetX = cx - worldCenter.x * scale;
+        offsetY = cy - worldCenter.y * scale;
+        render();
+      }
+
+      document.getElementById('zoomInBtn').addEventListener('click', () => zoomBy(1.25));
+      document.getElementById('zoomOutBtn').addEventListener('click', () => zoomBy(0.8));
+      document.getElementById('zoomResetBtn').addEventListener('click', () => {
+        const rect = stage.getBoundingClientRect();
+        if (bgImage) {
+          scale = Math.min(rect.width / bgWidth, rect.height / bgHeight);
+        } else {
+          scale = 1;
+        }
+        offsetX = rect.width / 2;
+        offsetY = rect.height / 2;
+        render();
+      });
+
+      const fileInput = document.getElementById('fileInput');
+      document.getElementById('uploadBtn').addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 2048;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const off = document.createElement('canvas');
+            off.width = w;
+            off.height = h;
+            off.getContext('2d').drawImage(img, 0, 0, w, h);
+
+            bgImage = off;
+            bgWidth = w;
+            bgHeight = h;
+
+            const rect = stage.getBoundingClientRect();
+            scale = Math.min(rect.width / w, rect.height / h);
+            offsetX = rect.width / 2;
+            offsetY = rect.height / 2;
+            render();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        fileInput.value = '';
+      });
+
+      // Зберегти готове фото сцени з лініями
+      const previewModal = document.getElementById('previewModal');
+      const previewImg = document.getElementById('previewImg');
+
+      document.getElementById('savePhotoBtn').addEventListener('click', () => {
+        if (mode === 'points' && activePoints.length >= 2) {
+          commitActiveTrack();
+        }
+
+        const outW = bgImage ? bgWidth : 1200;
+        const outH = bgImage ? bgHeight : 1200;
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = outW;
+        outCanvas.height = outH;
+        const outCtx = outCanvas.getContext('2d');
+
+        renderScene(outCtx, outW, outH, outW / 2, outH / 2, 1);
+
+        const dataUrl = outCanvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = `ares-photo-${Date.now()}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        previewImg.src = dataUrl;
+        previewModal.classList.add('open');
+      });
+
+      document.getElementById('closePreviewBtn').addEventListener('click', () => {
+        previewModal.classList.remove('open');
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', () => {
+        if (tracks.length === 0 && activePoints.length === 0) return;
+        redoStack = [];
+        tracks = [];
+        activePoints = [];
+        render();
+      });
+
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
